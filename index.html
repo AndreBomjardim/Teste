@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Semáforos Sincronizados</title>
+    <style>
+        /* --- CSS: Estilização Visual --- */
+        body {
+            background-color: #2c3e50;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            color: white;
+        }
+
+        h2 { margin-bottom: 30px; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* Container que segura os 4 semáforos lado a lado */
+        .intersection-container {
+            display: flex;
+            gap: 40px; /* Espaço entre os semáforos */
+            padding: 20px;
+            background-color: #34495e;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        /* A caixa do semáforo */
+        .traffic-light {
+            width: 80px;
+            background-color: #000;
+            padding: 15px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border: 4px solid #555;
+            position: relative;
+        }
+
+        /* Etiquetas (Norte, Sul, etc) */
+        .label {
+            text-align: center;
+            color: #bdc3c7;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* As luzes (lâmpadas) */
+        .bulb {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #333; /* Cor desligada */
+            transition: background-color 0.2s, box-shadow 0.2s;
+            border: 2px solid #222;
+        }
+
+        /* Estados Ativos (Luzes Acessas com Brilho) */
+        .bulb.red.active {
+            background-color: #ff3333;
+            box-shadow: 0 0 20px #ff3333;
+        }
+
+        .bulb.yellow.active {
+            background-color: #ffcc00;
+            box-shadow: 0 0 20px #ffcc00;
+        }
+
+        .bulb.green.active {
+            background-color: #33cc33;
+            box-shadow: 0 0 20px #33cc33;
+        }
+        
+        /* Indicador de status atual */
+        #status-display {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #ecf0f1;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Controle de Cruzamento 4 Vias</h2>
+
+    <div class="intersection-container">
+        
+        <div>
+            <div class="label">SEMÁFORO 1</div>
+            <div class="traffic-light" id="light-0">
+                <div class="bulb red active"></div>
+                <div class="bulb yellow"></div>
+                <div class="bulb green"></div>
+            </div>
+        </div>
+
+        <div>
+            <div class="label">SEMÁFORO 2</div>
+            <div class="traffic-light" id="light-1">
+                <div class="bulb red active"></div>
+                <div class="bulb yellow"></div>
+                <div class="bulb green"></div>
+            </div>
+        </div>
+
+        <div>
+            <div class="label">SEMÁFORO 3</div>
+            <div class="traffic-light" id="light-2">
+                <div class="bulb red active"></div>
+                <div class="bulb yellow"></div>
+                <div class="bulb green"></div>
+            </div>
+        </div>
+
+        <div>
+            <div class="label">SEMÁFORO 4</div>
+            <div class="traffic-light" id="light-3">
+                <div class="bulb red active"></div>
+                <div class="bulb yellow"></div>
+                <div class="bulb green"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="status-display">Iniciando sistema...</div>
+
+    <script>
+        /* --- JS: Lógica de Controle --- */
+
+        // Configurações de tempo (em milissegundos)
+        const TIME_GREEN = 3000;  // Tempo aberto
+        const TIME_YELLOW = 1500; // Tempo atenção
+        const TIME_SAFETY = 1000; // Tempo onde todos ficam vermelhos (segurança)
+
+        const lights = document.querySelectorAll('.traffic-light');
+        const statusDisplay = document.getElementById('status-display');
+
+        // Função auxiliar para criar pausas (promessas)
+        const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Função para resetar um semáforo específico para Vermelho
+        function setRed(lightIndex) {
+            const light = lights[lightIndex];
+            light.querySelector('.red').classList.add('active');
+            light.querySelector('.yellow').classList.remove('active');
+            light.querySelector('.green').classList.remove('active');
+        }
+
+        // Função para setar Verde
+        function setGreen(lightIndex) {
+            const light = lights[lightIndex];
+            light.querySelector('.red').classList.remove('active');
+            light.querySelector('.yellow').classList.remove('active');
+            light.querySelector('.green').classList.add('active');
+        }
+
+        // Função para setar Amarelo
+        function setYellow(lightIndex) {
+            const light = lights[lightIndex];
+            light.querySelector('.red').classList.remove('active');
+            light.querySelector('.yellow').classList.add('active');
+            light.querySelector('.green').classList.remove('active');
+        }
+
+        // Função principal que roda o ciclo infinito
+        async function startTrafficSystem() {
+            let activeLight = 0; // Começa pelo primeiro semáforo (índice 0)
+
+            while (true) {
+                // Atualiza texto de status
+                statusDisplay.innerText = `Semáforo ${activeLight + 1} Aberto - Via liberada`;
+
+                // 1. FASE VERDE: Abre o semáforo atual
+                setGreen(activeLight);
+                await wait(TIME_GREEN);
+
+                // 2. FASE AMARELA: Atenção no semáforo atual
+                setYellow(activeLight);
+                statusDisplay.innerText = `Semáforo ${activeLight + 1} Atenção`;
+                await wait(TIME_YELLOW);
+
+                // 3. FASE VERMELHA: Fecha o atual
+                setRed(activeLight);
+
+                // 4. FASE DE SEGURANÇA: Todos vermelhos por um breve momento
+                // Isso evita que um carro bata no outro na troca imediata
+                statusDisplay.innerText = `Intersecção Bloqueada (Segurança)`;
+                await wait(TIME_SAFETY);
+
+                // Passa para o próximo semáforo (0 -> 1 -> 2 -> 3 -> 0...)
+                activeLight++;
+                if (activeLight >= lights.length) {
+                    activeLight = 0;
+                }
+            }
+        }
+
+        // Inicializa o sistema: Garante que todos comecem vermelhos antes de rodar
+        lights.forEach((_, index) => setRed(index));
+        
+        // Inicia o loop
+        startTrafficSystem();
+
+    </script>
+</body>
+</html>
